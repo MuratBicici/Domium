@@ -45,5 +45,7 @@
     "sunset": "Sunset",
     "fireflies": "Fireflies",
     "snow": "Snow"
-  }
+  },
+  "show_recents": "Recent files",
+  "show_recents_hint": "Only when Windows keeps a list of them."
 }

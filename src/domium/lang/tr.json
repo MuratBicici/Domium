@@ -45,5 +45,7 @@
     "sunset": "Gün batımı",
     "fireflies": "Ateşböcekleri",
     "snow": "Kar"
-  }
+  },
+  "show_recents": "Son açılanlar",
+  "show_recents_hint": "Yalnızca Windows bunların listesini tutuyorsa görünür."
 }

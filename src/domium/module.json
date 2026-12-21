@@ -1,8 +1,10 @@
 {
   "id": "domium",
   "name": "Domium",
-  "version": "0.1.0",
-  "engine": "0.2.2",
+  "version": "0.2.0",
+  "engine": "0.3.0",
+  "update": "MuratBicici/Domium",
+  "needs": ["comtypes"],
   "icon": "icon.png",
   "summary": { "en": "Start menu: folders, pinned apps, recent files and power", "tr": "Başlat menüsü: klasörler, sabitlenen uygulamalar, son açılanlar ve güç" },
   "commands": ["show", "settings"],

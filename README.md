@@ -24,6 +24,14 @@ of Windows' Start menu, while Win+E, Win+R and the other shortcuts stay as they 
 watches the key with a low-level keyboard hook, so the keyboard never waits for the menu. While a window running as
 administrator is in front, Windows keeps that key from the helper and its own menu opens.
 
+## Settings and updates
+
+Where the menu opens, the recent files, and the Windows key. Alone, the settings also hold the shortcut, the language, the look of the ium family (dark or light, the wallpaper's colours or your
+own) and the updates; inside Corium those last two are in Corium's settings.
+
+An installed Domium looks once a day on GitHub for a new version and changes over while its window is closed. The settings can turn that into a question, or off.
+It is a plain download: nothing about you or your computer is sent. Run from source, it looks for nothing.
+
 ## Development
 
     py -3.12 -m venv .venv

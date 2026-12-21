@@ -7,6 +7,7 @@ import threading
 from pathlib import Path
 from typing import ClassVar
 
+from iumkit.launch import helper_command
 from iumkit.manifest import Manifest
 from iumkit.module import Module, run
 from iumkit.paths import module_root
@@ -48,8 +49,7 @@ class WinKey(QObject):
 
     @staticmethod
     def _process():
-        command = [sys.executable, "--win-key"] if getattr(sys, "frozen", False) else [sys.executable, "-I", str(HERE / "winkey.py")]
-        return subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8",
+        return subprocess.Popen(helper_command(HERE / "winkey.py"), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8",
                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
     def use(self, on: bool) -> None:
@@ -106,7 +106,7 @@ class WinKey(QObject):
 
 
 class Domium(Module):
-    defaults: ClassVar[dict] = {"shortcut": "ctrl+alt+d", "position": "bottom", "win_key": False}
+    defaults: ClassVar[dict] = {"shortcut": "ctrl+alt+d", "position": "bottom", "win_key": False, "recents": True}
 
     def __init__(self, qt, manifest=None, folder=HERE, host=None, backend=None, gallery=GALLERY, win_key=None) -> None:
         super().__init__(qt, manifest or Manifest.load(HERE / "module.json"), folder, host=host)

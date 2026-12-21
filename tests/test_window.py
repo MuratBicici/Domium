@@ -154,7 +154,7 @@ def test_the_menu(tmp_path):
         click(named("position left")[0])
         events(0.2)
         result["position"] = module.settings.get("position")
-        result["switch"] = len(named("winKey"))
+        result["switch"] = len(named("switch win_key"))
         module.window.call("dismiss")
         events(0.5)
         module.handle("show")

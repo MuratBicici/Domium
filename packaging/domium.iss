@@ -1,6 +1,6 @@
-; iscc /DVersion=0.1.0 packaging\domium.iss   (after PyInstaller)
+; iscc /DVersion=0.2.0 packaging\domium.iss   (after PyInstaller)
 #ifndef Version
-  #define Version "0.1.0"
+  #define Version "0.2.0"
 #endif
 
 [Setup]
@@ -37,7 +37,11 @@ Source: "..\dist\Domium\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversio
 Name: "{autoprograms}\Domium"; Filename: "{app}\Domium.exe"
 
 [Run]
+; Known to the other ium programs from now on, also when it is never started on its own (Corium runs it inside itself)
+Filename: "{app}\Domium.exe"; Parameters: "--register"; Flags: runhidden waituntilterminated
 Filename: "{app}\Domium.exe"; Description: "{cm:LaunchProgram,Domium}"; Flags: nowait postinstall skipifsilent
+; A silent update: what was running runs again
+Filename: "{app}\Domium.exe"; Parameters: "--wait"; Flags: nowait; Check: WasRunning
 
 [UninstallRun]
 Filename: "{app}\Domium.exe"; Parameters: "--quit"; RunOnceId: "Quit"; Flags: skipifdoesntexist
@@ -46,8 +50,24 @@ Filename: "{app}\Domium.exe"; Parameters: "--quit"; RunOnceId: "Quit"; Flags: sk
 ; The settings stay, the copies of the program icons go
 Type: filesandordirs; Name: "{localappdata}\ium\domium\icons"
 Type: files; Name: "{localappdata}\ium\modules\domium.json"
+Type: filesandordirs; Name: "{localappdata}\ium\packs\domium"
+Type: filesandordirs; Name: "{app}\_internal"
 
 [Code]
+var
+  Running: Boolean;
+
+function WasRunning(): Boolean;
+begin
+  if Running then
+  begin
+    Sleep(2000);  // Corium, if it ran the module, takes it back when it is registered; then no copy of its own is started
+    if FileExists(ExpandConstant('{localappdata}\ium\domium\running.lock')) then
+      Running := False;
+  end;
+  Result := Running;
+end;
+
 procedure CurUninstallStepChanged(Step: TUninstallStep);
 begin
   if Step = usPostUninstall then
@@ -60,6 +80,7 @@ var
 begin
   if FileExists(ExpandConstant('{app}\Domium.exe')) then
   begin
+    Running := WizardSilent and FileExists(ExpandConstant('{localappdata}\ium\domium\running.lock'));
     Exec(ExpandConstant('{app}\Domium.exe'), '--quit', '', SW_HIDE, ewWaitUntilTerminated, Code);
     Sleep(1500);
   end;

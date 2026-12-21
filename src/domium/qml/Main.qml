@@ -264,7 +264,7 @@ Item {
     Rectangle {
         id: card
         objectName: "card"
-        width: 388; height: Math.min(root.height - 16, (root.panel ? settingsPage.implicitHeight + 40 : body.height + 16))
+        width: 388; height: Math.min(root.height - 16, (root.panel ? settingsPage.wanted + 36 : body.height + 16))
         Behavior on height { enabled: root.arrival === 1; NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
         readonly property bool low: root.place === "bottom"  // in the middle, standing on the foot of the screen
         x: low ? (root.width - width) / 2 : 10
@@ -351,9 +351,9 @@ Item {
                             width: parent.width; kind: "app"; rows: menu.pinnedRows; order: menu.pinnedOrder; columns: 6; begin: 2.6; cellHeight: 60
                             onAdd: { search.text = ""; menu.lookFor(""); root.openPage("apps"); search.forceActiveFocus() }
                         }
-                        Heading { order: 4; text: root.t.recent; visible: root.s.recentRead && recent.count > 0 }
+                        Heading { order: 4; text: root.t.recent; visible: settings.values.recents && root.s.recentRead && recent.count > 0 }
                         Column {
-                            width: parent.width; visible: recent.count > 0
+                            width: parent.width; visible: settings.values.recents && recent.count > 0
                             Repeater {
                                 id: recent
                                 model: menu.recentRows
@@ -475,40 +475,23 @@ Item {
             }
         }
 
-        Column {  // ---------- settings ----------
+        SettingsPage {  // ---------- settings ----------
             id: settingsPage
-            x: 20; y: 20; width: parent.width - 40; spacing: 14
+            objectName: "settingsPage"
+            x: 20; y: 18; width: parent.width - 40; height: parent.height - 36; settingsCorner: 16
             opacity: root.panel ? 1 : 0; visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 160 } }
-            Item {
-                width: parent.width; height: 38
-                Glyph {
-                    anchors.verticalCenter: parent.verticalCenter; name: "back"; color: settingsBack.containsMouse ? root.c.accent : root.c.text
-                    MouseArea { id: settingsBack; anchors { fill: parent; margins: -10 } hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.panel = ""; root.forceActiveFocus() } }
-                }
-                Label { x: 34; anchors.verticalCenter: parent.verticalCenter; text: root.t.settings; font { pixelSize: 21; weight: Font.Bold } }
+            onBack: { root.panel = ""; root.forceActiveFocus() }
+            backButton: Glyph {
+                name: "back"; color: settingsBack.containsMouse ? root.c.accent : root.c.text
+                MouseArea { id: settingsBack; anchors { fill: parent; margins: -10 } hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: settingsPage.back() }
             }
-            Label { font.pixelSize: 13; color: root.c.accent; text: root.t.menu_settings }
-            Label { text: root.t.position }
-            Flow {
-                width: parent.width; spacing: 8
-                Repeater {
-                    model: ["bottom", "left"]
-                    Pill {
-                        required property string modelData
-                        objectName: "position " + modelData
-                        text: root.t["position_" + modelData]; on: settings.values.position === modelData
-                        onClicked: settings.write("position", modelData)
-                    }
-                }
+            SettingsGroup {
+                title: root.t.menu_settings
+                SettingChoice { key: "position"; text: root.t.position; options: ["bottom", "left"].map(p => ({ id: p, name: root.t["position_" + p] })) }
+                SettingSwitch { key: "recents"; text: root.t.show_recents; hint: root.t.show_recents_hint }
+                SettingSwitch { key: "win_key"; text: root.t.win_key; hint: root.t.win_key_hint }
             }
-            Item {
-                width: parent.width; height: 26
-                Label { anchors { left: parent.left; right: winKey.left; rightMargin: 12; verticalCenter: parent.verticalCenter } text: root.t.win_key; elide: Text.ElideRight }
-                Switch { id: winKey; objectName: "winKey"; anchors.right: parent.right; on: settings.values.win_key; onToggled: on => settings.write("win_key", on) }
-            }
-            Label { dim: true; width: parent.width; wrapMode: Text.Wrap; text: root.t.win_key_hint }
-            GeneralSettings { width: parent.width }
         }
     }
 
