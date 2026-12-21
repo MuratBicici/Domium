@@ -1,0 +1,11 @@
+{
+  "id": "domium",
+  "name": "Domium",
+  "version": "0.1.0",
+  "engine": "0.2.2",
+  "icon": "icon.png",
+  "summary": { "en": "Start menu: folders, pinned apps, recent files and power", "tr": "Başlat menüsü: klasörler, sabitlenen uygulamalar, son açılanlar ve güç" },
+  "commands": ["show", "settings"],
+  "entry": "domium.main:Domium",
+  "bar": [{ "id": "button", "qml": "qml/BarButton.qml", "capsule": "left", "order": 5 }]
+}

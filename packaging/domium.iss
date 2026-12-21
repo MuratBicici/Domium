@@ -1,0 +1,67 @@
+; iscc /DVersion=0.1.0 packaging\domium.iss   (after PyInstaller)
+#ifndef Version
+  #define Version "0.1.0"
+#endif
+
+[Setup]
+AppId={{9A8F4203-94BA-485B-B467-7857527B934F}
+AppName=Domium
+AppVersion={#Version}
+AppPublisher=Murat Emre Biçici
+DefaultDirName={autopf}\Domium
+DisableProgramGroupPage=yes
+PrivilegesRequired=lowest
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+MinVersion=10.0.17763
+LicenseFile=..\LICENSE
+OutputDir=..\dist
+OutputBaseFilename=Domium-{#Version}-setup
+SetupIconFile=domium.ico
+UninstallDisplayIcon={app}\Domium.exe
+Compression=lzma2/max
+SolidCompression=yes
+WizardStyle=modern
+
+[Languages]
+Name: "en"; MessagesFile: "compiler:Default.isl"
+Name: "tr"; MessagesFile: "compiler:Languages\Turkish.isl"
+
+[InstallDelete]
+Type: filesandordirs; Name: "{app}\_internal"
+
+[Files]
+Source: "..\dist\Domium\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+
+[Icons]
+Name: "{autoprograms}\Domium"; Filename: "{app}\Domium.exe"
+
+[Run]
+Filename: "{app}\Domium.exe"; Description: "{cm:LaunchProgram,Domium}"; Flags: nowait postinstall skipifsilent
+
+[UninstallRun]
+Filename: "{app}\Domium.exe"; Parameters: "--quit"; RunOnceId: "Quit"; Flags: skipifdoesntexist
+
+[UninstallDelete]
+; The settings stay, the copies of the program icons go
+Type: filesandordirs; Name: "{localappdata}\ium\domium\icons"
+Type: files; Name: "{localappdata}\ium\modules\domium.json"
+
+[Code]
+procedure CurUninstallStepChanged(Step: TUninstallStep);
+begin
+  if Step = usPostUninstall then
+    RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Domium');
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Code: Integer;
+begin
+  if FileExists(ExpandConstant('{app}\Domium.exe')) then
+  begin
+    Exec(ExpandConstant('{app}\Domium.exe'), '--quit', '', SW_HIDE, ewWaitUntilTerminated, Code);
+    Sleep(1500);
+  end;
+  Result := '';
+end;
