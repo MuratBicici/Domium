@@ -83,7 +83,7 @@ class WinKey(QObject):
         elif line == "ready":
             log.info("The Windows key opens Domium")
         elif line.startswith(("error", "stopped")):
-            log.warning("Windows-key helper: %s", line)
+            log.log(logging.WARNING if self._wanted else logging.INFO, "Windows-key helper: %s", line)
             if line.startswith("stopped") and self._process_now is not None and self._process_now.poll() is not None:
                 self._process_now = None
                 if self._wanted and self._tries < TRIES:
