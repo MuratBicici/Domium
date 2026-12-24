@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "domium"
-version = "0.2.1"
+version = "0.2.2"
 description = "Start menu: folders, pinned apps, recent files and power"
 readme = "README.md"
 license = "MIT"

@@ -264,7 +264,7 @@ Item {
     Rectangle {
         id: card
         objectName: "card"
-        width: 388; height: Math.min(root.height - 16, (root.panel ? settingsPage.wanted + 36 : body.height + 16))
+        width: 388; height: Math.min(root.height - 16, (root.panel ? settingsPage.wanted + 36 : body.height + foot.height + foot.spacing + 16))
         Behavior on height { enabled: root.arrival === 1; NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
         readonly property bool low: root.place === "bottom"  // in the middle, standing on the foot of the screen
         x: low ? (root.width - width) / 2 : 10
@@ -278,12 +278,13 @@ Item {
             opacity: root.panel ? 0 : 1; visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 140 } }
 
-            Edges { flick: first; corner: 25 }
+            Edges { flick: first }
             Flickable {  // ---------- the first page ----------
                 id: first
-                x: -root.slide * 90; width: parent.width; height: parent.height
+                objectName: "first"
+                x: -root.slide * 90; width: parent.width; height: foot.y - foot.spacing
                 opacity: 1 - root.slide; visible: opacity > 0.01; enabled: root.page === ""
-                contentHeight: body.height + 14; boundsBehavior: Flickable.StopAtBounds; acceptedButtons: Qt.NoButton
+                contentHeight: body.height; clip: contentHeight > height + 1; boundsBehavior: Flickable.StopAtBounds; acceptedButtons: Qt.NoButton
                 Column {
                     id: body
                     width: parent.width; spacing: 8
@@ -378,21 +379,28 @@ Item {
                                 FileRow { required property int index; width: main.width; opacity: 1 - root.late(4.2 + index * 0.4); onPressed: menu.open(model.key) }
                             }
                         }
-                        Row {
-                            width: parent.width; spacing: 6; opacity: 1 - root.late(5.6)
-                            Button { width: (parent.width - 12) * 0.28; glyph: "settings"; text: root.t.windows_settings; onPressed: menu.openSystem("settings") }
-                            Button { width: (parent.width - 12) * 0.42; glyph: "tasks"; text: root.t.task_manager; onPressed: menu.openSystem("tasks") }
-                            Button { width: (parent.width - 12) * 0.30; glyph: "about"; text: root.t.about; onPressed: menu.openSystem("about") }
-                        }
-                        Row {
-                            width: parent.width; spacing: 6; opacity: 1 - root.late(6.2)
-                            readonly property real each: (width - 18) / 4
-                            Power { width: parent.each; glyph: "lock"; kind: "lock"; words: root.t.lock }
-                            Power { width: parent.each; glyph: "sleep"; kind: "sleep"; words: root.t.sleep; hold: true }
-                            Power { width: parent.each; glyph: "restart"; kind: "restart"; words: root.t.restart; hold: true }
-                            Power { width: parent.each; glyph: "shutdown"; kind: "shutdown"; words: root.t.shutdown; hold: true }
-                        }
                     }
+                }
+            }
+            // What closes the computer is always in sight: on a short screen only what stands above it scrolls
+            Column {
+                id: foot
+                objectName: "foot"
+                x: first.x + 14; y: parent.height - height - 14; width: parent.width - 2 * 14; spacing: 8
+                opacity: first.opacity; visible: first.visible; enabled: first.enabled
+                Row {
+                    width: parent.width; spacing: 6; opacity: 1 - root.late(5.6)
+                    Button { width: (parent.width - 12) * 0.28; glyph: "settings"; text: root.t.windows_settings; onPressed: menu.openSystem("settings") }
+                    Button { width: (parent.width - 12) * 0.42; glyph: "tasks"; text: root.t.task_manager; onPressed: menu.openSystem("tasks") }
+                    Button { width: (parent.width - 12) * 0.30; glyph: "about"; text: root.t.about; onPressed: menu.openSystem("about") }
+                }
+                Row {
+                    width: parent.width; spacing: 6; opacity: 1 - root.late(6.2)
+                    readonly property real each: (width - 18) / 4
+                    Power { width: parent.each; glyph: "lock"; kind: "lock"; words: root.t.lock }
+                    Power { width: parent.each; glyph: "sleep"; kind: "sleep"; words: root.t.sleep; hold: true }
+                    Power { width: parent.each; glyph: "restart"; kind: "restart"; words: root.t.restart; hold: true }
+                    Power { width: parent.each; glyph: "shutdown"; kind: "shutdown"; words: root.t.shutdown; hold: true }
                 }
             }
 

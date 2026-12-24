@@ -59,11 +59,14 @@ SCRIPT = """
 """
 
 
-def run(tmp_path, body: str) -> dict:
+def run(tmp_path, body: str, tall: int = 0) -> dict:
     script = tmp_path / "offscreen.py"
     script.write_text(textwrap.dedent(SCRIPT) + textwrap.dedent(body), encoding="utf-8")
     env = {**os.environ, "QT_QPA_PLATFORM": "offscreen", "IUM_HOME": str(tmp_path / "ium"), "PYTHONIOENCODING": "utf-8"}
-    done = subprocess.run([sys.executable, str(script), str(Path(__file__).parent)], env=env, capture_output=True, text=True, encoding="utf-8", timeout=90, check=False)
+    if tall:  # Qt finds the file only by a path without a drive letter
+        (tmp_path / "screen.json").write_text(json.dumps({"screens": [{"name": "one", "x": 0, "y": 0, "width": 1280, "height": tall, "logicalDpi": 96, "logicalBaseDpi": 96, "dpr": 1}]}))
+        env["QT_QPA_PLATFORM"] = "offscreen:configfile=screen.json"
+    done = subprocess.run([sys.executable, str(script), str(Path(__file__).parent)], cwd=tmp_path, env=env, capture_output=True, text=True, encoding="utf-8", timeout=90, check=False)
     assert done.returncode == 0, done.stderr
     result = json.loads(done.stdout.strip().splitlines()[-1])
     assert result.pop("warnings") == [], done.stdout
@@ -194,6 +197,22 @@ def test_the_menu(tmp_path):
     assert result["bottom"] == [0, 10], result
     assert result["position"] == "left" and result["switch"] == 1 and result["left"] == [10, 8], result
     assert result["helper"] == 1 and result["helper_closed"], result
+
+
+def test_on_a_short_screen_the_power_buttons_stay_in_sight(tmp_path):
+    result = run(tmp_path, """
+        module.handle("show")
+        events(1.8)
+        root = module.window.root()
+        def named(name): return next(i for i in tree(root) if i.objectName() == name)
+        def lower(item): return item.mapToScene(QPointF(0, item.height())).y()
+        card, power, foot, first = named("card"), named("power shutdown"), named("foot"), named("first")
+        result = {"below": lower(card) - lower(power), "over": foot.mapToScene(QPointF(0, 0)).y() - lower(first), "scrolls": first.property("contentHeight") > first.height() + 1}
+        result["warnings"] = [w for w in warnings if "qml" in w.lower()]
+        module.stop()
+        print(json.dumps(result))
+    """, tall=560)
+    assert result == {"below": 15, "over": 8, "scrolls": True}
 
 
 def test_the_bar_button_opens_the_menu_under_it(tmp_path):
