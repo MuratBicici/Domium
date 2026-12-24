@@ -524,7 +524,7 @@ Item {
         function hide(item) { if (over === item) over = null }
         width: Math.min(tipText.implicitWidth, card.width - 60) + 22; height: 26; radius: 13; color: root.c.text
         opacity: over && root.active && !root.panel ? 1 : 0; visible: opacity > 0
-        x: Math.max(card.x + 4, Math.min(card.x + card.width - width - 4, at.x - width / 2)); y: at.y < 28 ? at.y + high + 4 : at.y - 24  // under it at the top of the screen
+        x: Math.max(card.x + 4, Math.min(card.x + card.width - width - 4, at.x - width / 2)); y: at.y < 31 ? at.y + high + 4 : at.y - 27  // under it at the top of the screen
         Behavior on opacity { NumberAnimation { duration: 140 } }
         Label { id: tipText; anchors.centerIn: parent; width: parent.width - 22; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: tip.text; font.pixelSize: 12; color: root.c.base }
     }
