@@ -318,6 +318,8 @@ class Menu(QObject):
         return rows
 
     def _when(self, then: float, now: float) -> str:
+        if then <= 0:  # no time was written; and Windows' clock functions refuse what lies before 1970
+            return ""
         gap = max(0.0, now - then)
         if gap < 60:
             return self.i18n.text("just_now")

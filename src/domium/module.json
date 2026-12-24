@@ -1,8 +1,8 @@
 {
   "id": "domium",
   "name": "Domium",
-  "version": "0.2.0",
-  "engine": "0.3.3",
+  "version": "0.2.1",
+  "engine": "0.3.4",
   "update": "MuratBicici/Domium",
   "needs": ["comtypes"],
   "icon": "icon.png",

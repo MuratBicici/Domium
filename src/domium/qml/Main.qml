@@ -138,8 +138,9 @@ Item {
         property var trying: null              // the order being tried while dragging
         readonly property var layout: trying || order
         readonly property bool folders: kind === "folder"
+        property bool plus: folders            // the tile that adds one, after the last
         signal add()
-        height: Math.ceil((repeat.count + 1) / columns) * cellHeight
+        height: Math.ceil((repeat.count + (plus ? 1 : 0)) / columns) * cellHeight
         Behavior on height { enabled: root.arrival === 1; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
         Repeater {
             id: repeat
@@ -179,11 +180,11 @@ Item {
                         visible: tiles.folders; x: 8; width: parent.width - 16; y: 44; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
                         text: tiles.folders ? tile.model.name : ""; font.pixelSize: 12; opacity: tiles.folders && tile.model.there ? 1 : 0.45
                     }
-                    Image {
-                        id: picture; visible: !tiles.folders; anchors.centerIn: parent; width: 30; height: 30
-                        source: tiles.folders ? "" : tile.model.icon; sourceSize: Qt.size(64, 64); mipmap: true; asynchronous: true; opacity: tile.marked ? 0.5 : 1
+                    Crisp {
+                        id: picture; visible: !tiles.folders; anchors.centerIn: parent; size: 30
+                        source: tiles.folders ? "" : tile.model.icon; asynchronous: true; opacity: tile.marked ? 0.5 : 1
                     }
-                    Glyph { visible: !tiles.folders && picture.status !== Image.Ready; anchors.centerIn: parent; name: "app"; font.pixelSize: 22; color: root.c.muted }
+                    Glyph { visible: !tiles.folders && !picture.painted; anchors.centerIn: parent; name: "app"; font.pixelSize: 22; color: root.c.muted }
                 }
                 MouseArea {
                     id: tileMouse
@@ -223,7 +224,7 @@ Item {
             }
         }
         Item {
-            id: plus
+            visible: tiles.plus
             objectName: tiles.kind + " add"
             width: tiles.cellWidth; height: tiles.cellHeight
             x: (repeat.count % tiles.columns) * tiles.cellWidth; y: Math.floor(repeat.count / tiles.columns) * tiles.cellHeight
@@ -233,11 +234,10 @@ Item {
                 color: plusMouse.containsMouse ? root.c.hover : root.faded(root.c.surface, 0); border { width: 1; color: plusMouse.containsMouse ? root.c.accent : root.c.border }
                 Behavior on radius { NumberAnimation { duration: 180 } }
                 Behavior on color { ColorAnimation { duration: 140 } }
-                Glyph { anchors.horizontalCenter: parent.horizontalCenter; y: tiles.folders ? 13 : (parent.height - height) / 2; name: "add"; font.pixelSize: 15; color: root.c.muted }
-                Label { visible: tiles.folders; anchors.horizontalCenter: parent.horizontalCenter; y: 44; text: root.t.add; font.pixelSize: 12; color: root.c.muted }
+                Glyph { anchors.horizontalCenter: parent.horizontalCenter; y: 13; name: "add"; font.pixelSize: 15; color: root.c.muted }
+                Label { anchors.horizontalCenter: parent.horizontalCenter; y: 44; text: root.t.add; font.pixelSize: 12; color: root.c.muted }
                 MouseArea {
                     id: plusMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                    onContainsMouseChanged: if (containsMouse && !tiles.folders) tip.show(plus, root.t.all_apps); else tip.hide(plus)
                     onClicked: tiles.add()
                 }
             }
@@ -250,11 +250,11 @@ Item {
         height: 44; radius: fileMouse.containsMouse ? 17 : 13; color: fileMouse.containsMouse ? root.c.hover : root.faded(root.c.hover, 0)
         Behavior on radius { NumberAnimation { duration: 180 } }
         Behavior on color { ColorAnimation { duration: 140 } }
-        Image {
-            id: fileIcon; x: 10; anchors.verticalCenter: parent.verticalCenter; width: 26; height: 26
-            source: fileRow.model.icon; sourceSize: Qt.size(64, 64); fillMode: Image.PreserveAspectFit; mipmap: true; asynchronous: true
+        Crisp {
+            id: fileIcon; x: 10; anchors.verticalCenter: parent.verticalCenter; size: 26
+            source: fileRow.model.icon; fillMode: Image.PreserveAspectFit; asynchronous: true
         }
-        Glyph { anchors.centerIn: fileIcon; visible: fileIcon.status !== Image.Ready; name: fileRow.model.glyph; font.pixelSize: 18; color: fileRow.model.folder ? root.c.accent : root.c.muted }
+        Glyph { anchors.centerIn: fileIcon; visible: !fileIcon.painted; name: fileRow.model.glyph; font.pixelSize: 18; color: fileRow.model.folder ? root.c.accent : root.c.muted }
         Label { x: 48; width: when.x - x - 10; anchors.verticalCenter: parent.verticalCenter; text: fileRow.model.name; font.pixelSize: 13; elide: Text.ElideMiddle }
         Label { id: when; anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } text: fileRow.model.when; dim: true; font { pixelSize: 11; weight: Font.Normal } }
         MouseArea { id: fileMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: fileRow.pressed() }
@@ -278,7 +278,9 @@ Item {
             opacity: root.panel ? 0 : 1; visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 140 } }
 
+            Edges { flick: first; corner: 25 }
             Flickable {  // ---------- the first page ----------
+                id: first
                 x: -root.slide * 90; width: parent.width; height: parent.height
                 opacity: 1 - root.slide; visible: opacity > 0.01; enabled: root.page === ""
                 contentHeight: body.height + 14; boundsBehavior: Flickable.StopAtBounds; acceptedButtons: Qt.NoButton
@@ -343,13 +345,29 @@ Item {
                         x: 14; width: parent.width - 28; spacing: 8
                         Heading { order: 1; text: root.t.folders }
                         Tiles {
-                            width: parent.width; kind: "folder"; rows: menu.folderRows; order: menu.folderOrder; begin: 1.2; cellHeight: 76
+                            x: -3; width: parent.width + 6; kind: "folder"; rows: menu.folderRows; order: menu.folderOrder; begin: 1.2; cellHeight: 76
                             onAdd: picker.show()
                         }
-                        Heading { order: 2.4; text: root.t.apps }
+                        Item {
+                            width: parent.width; height: 24; opacity: 1 - root.late(2.4)
+                            Label { x: 4; anchors.verticalCenter: parent.verticalCenter; dim: true; text: root.t.apps }
+                            Rectangle {  // the way to every app, where one is pinned
+                                objectName: "app add"
+                                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                                width: allText.implicitWidth + 34; height: 24; radius: allMouse.containsMouse ? 8 : 12
+                                color: allMouse.containsMouse ? root.c.hover : root.faded(root.c.hover, 0)
+                                Behavior on radius { NumberAnimation { duration: 180 } }
+                                Behavior on color { ColorAnimation { duration: 140 } }
+                                Label { id: allText; x: 10; anchors.verticalCenter: parent.verticalCenter; text: root.t.all_apps; font.pixelSize: 12; color: root.c.accent }
+                                Icon { anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter } name: "back"; rotation: 180; size: 13; color: root.c.accent }
+                                MouseArea {
+                                    id: allMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    onClicked: { search.text = ""; menu.lookFor(""); root.openPage("apps"); search.forceActiveFocus() }
+                                }
+                            }
+                        }
                         Tiles {
-                            width: parent.width; kind: "app"; rows: menu.pinnedRows; order: menu.pinnedOrder; columns: 6; begin: 2.6; cellHeight: 60
-                            onAdd: { search.text = ""; menu.lookFor(""); root.openPage("apps"); search.forceActiveFocus() }
+                            x: -3; width: parent.width + 6; kind: "app"; rows: menu.pinnedRows; order: menu.pinnedOrder; columns: 6; begin: 2.6; cellHeight: 60
                         }
                         Heading { order: 4; text: root.t.recent; visible: settings.values.recents && root.s.recentRead && recent.count > 0 }
                         Column {
@@ -384,13 +402,7 @@ Item {
                 x: 15 + (1 - root.slide) * parent.width; y: 15; width: parent.width - 30; height: parent.height - 30
                 opacity: Math.min(1, root.slide * 1.3); visible: root.slide > 0.001; enabled: root.page !== ""
                 readonly property bool folder: root.lastPage === "folder"
-                Rectangle {
-                    objectName: "backButton"
-                    width: 40; height: 40; radius: backMouse.containsMouse ? 13 : 20; color: backMouse.containsMouse ? root.c.hover : root.c.surface
-                    Behavior on radius { NumberAnimation { duration: 180 } }
-                    Glyph { anchors.centerIn: parent; name: "back"; font.pixelSize: 14 }
-                    MouseArea { id: backMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.back() }
-                }
+                Pill { objectName: "backButton"; icon: "back"; implicitHeight: 40; onClicked: root.back() }
                 Label {
                     x: 54; width: parent.width - 54; height: 40; verticalAlignment: Text.AlignVCenter; elide: Text.ElideMiddle
                     text: second.folder ? root.s.pathName : root.t.all_apps; font { pixelSize: 20; weight: Font.Bold }
@@ -398,6 +410,7 @@ Item {
 
                 Item {  // a folder
                     anchors { fill: parent; topMargin: 52 } visible: second.folder
+                    Edges { flick: inside }
                     ListView {
                         id: inside
                         objectName: "contents"
@@ -437,6 +450,8 @@ Item {
                             Label { visible: !search.text; text: root.t.find_app; font { pixelSize: 14; weight: Font.Normal } color: root.c.muted }
                         }
                     }
+                    Label { anchors { centerIn: apps; verticalCenterOffset: -20 } visible: !apps.count; text: root.t.no_app; color: root.c.muted }
+                    Edges { flick: apps }
                     ListView {
                         id: apps
                         objectName: "apps"
@@ -450,8 +465,8 @@ Item {
                             color: rowMouse.containsMouse ? root.c.hover : root.faded(root.c.hover, 0)
                             Behavior on radius { NumberAnimation { duration: 180 } }
                             Behavior on color { ColorAnimation { duration: 140 } }
-                            Image { id: appIcon; x: 10; anchors.verticalCenter: parent.verticalCenter; width: 26; height: 26; source: appRow.model.icon; sourceSize: Qt.size(64, 64); mipmap: true; asynchronous: true }
-                            Glyph { anchors.centerIn: appIcon; visible: appIcon.status !== Image.Ready; name: "app"; color: root.c.muted }
+                            Crisp { id: appIcon; x: 10; anchors.verticalCenter: parent.verticalCenter; size: 26; source: appRow.model.icon; asynchronous: true }
+                            Glyph { anchors.centerIn: appIcon; visible: !appIcon.painted; name: "app"; color: root.c.muted }
                             Label { x: 48; width: parent.width - 100; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: appRow.model.name; font.pixelSize: 13 }
                             MouseArea { id: rowMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: menu.openApp(appRow.model.key) }
                             Rectangle {  // pin or unpin, without opening the app
@@ -463,8 +478,8 @@ Item {
                                 Glyph { anchors.centerIn: parent; name: appRow.model.pinnedHere ? "check" : "add"; font.pixelSize: 12; color: appRow.model.pinnedHere ? root.c.accent : root.c.muted }
                                 MouseArea {
                                     id: pinMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                    onContainsMouseChanged: if (containsMouse) tip.show(parent, root.t.pin_app); else tip.hide(parent)
-                                    onClicked: menu.togglePin(appRow.model.key)
+                                    onContainsMouseChanged: if (containsMouse) tip.show(parent, appRow.model.pinnedHere ? root.t.unpin_app : root.t.pin_app); else tip.hide(parent)
+                                    onClicked: { menu.togglePin(appRow.model.key); tip.hide(parent) }
                                 }
                             }
                         }
@@ -482,10 +497,6 @@ Item {
             opacity: root.panel ? 1 : 0; visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 160 } }
             onBack: { root.panel = ""; root.forceActiveFocus() }
-            backButton: Glyph {
-                name: "back"; color: settingsBack.containsMouse ? root.c.accent : root.c.text
-                MouseArea { id: settingsBack; anchors { fill: parent; margins: -10 } hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: settingsPage.back() }
-            }
             SettingsGroup {
                 title: root.t.menu_settings
                 SettingChoice { key: "position"; text: root.t.position; options: ["bottom", "left"].map(p => ({ id: p, name: root.t["position_" + p] })) }
@@ -500,13 +511,14 @@ Item {
         property Item over: null
         property string text: ""
         property point at
-        function show(item, words) { over = item; text = words; at = item.mapToItem(root, item.width / 2, 0) }
+        property real high: 0
+        function show(item, words) { over = item; text = words; at = item.mapToItem(root, item.width / 2, 0); high = item.height }
         function hide(item) { if (over === item) over = null }
-        width: tipText.implicitWidth + 22; height: 26; radius: 13; color: root.c.text
+        width: Math.min(tipText.implicitWidth, card.width - 60) + 22; height: 26; radius: 13; color: root.c.text
         opacity: over && root.active && !root.panel ? 1 : 0; visible: opacity > 0
-        x: Math.max(14, Math.min(card.x + card.width - width - 4, at.x - width / 2)); y: at.y - 24
+        x: Math.max(card.x + 4, Math.min(card.x + card.width - width - 4, at.x - width / 2)); y: at.y < 28 ? at.y + high + 4 : at.y - 24  // under it at the top of the screen
         Behavior on opacity { NumberAnimation { duration: 140 } }
-        Label { id: tipText; anchors.centerIn: parent; text: tip.text; font.pixelSize: 12; color: root.c.base }
+        Label { id: tipText; anchors.centerIn: parent; width: parent.width - 22; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: tip.text; font.pixelSize: 12; color: root.c.base }
     }
 
     focus: true

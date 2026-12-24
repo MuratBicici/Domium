@@ -181,7 +181,7 @@ def test_the_menu(tmp_path):
         module.stop()
         print(json.dumps(result, ensure_ascii=False))
     """)
-    assert result["apps"][:3] == ["app VSC", "app Spotify", "app Steam"] and "app add" in result["apps"], result
+    assert result["apps"] == ["app add", "app VSC", "app Spotify", "app Steam"], result
     assert result["folders"] == 5 and result["name"]  # four of the user's own folders and "Add"
     assert result["opened"] == [["open", "shell:AppsFolder\\Spotify"]] and result["closed"], result
     assert result["order"] == ["Spotify", "Steam", "VSC"], result
