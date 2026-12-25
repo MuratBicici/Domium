@@ -61,7 +61,7 @@ Item {
     readonly property var glyphs: ({
         home: "", download: "", documents: "", pictures: "", folder: "", file: "", app: "",
         add: "", close: "", check: "", back: "", search: "", settings: "", tasks: "", about: "",
-        lock: "", sleep: "", restart: "", shutdown: "", wallpapers: "", gear: ""
+        lock: "", sleep: "", restart: "", shutdown: ""
     })
     component Glyph: Text {
         property string name: ""
@@ -323,20 +323,14 @@ Item {
                             anchors { right: parent.right; top: parent.top; margins: 14 }
                             spacing: 6
                             Repeater {
-                                model: [{ name: "wallpapers", shown: root.s.wallpapers }, { name: "gear", shown: true }]
-                                Rectangle {
+                                model: [{ name: "wallpapers", icon: "picture", shown: root.s.wallpapers }, { name: "gear", icon: "settings", shown: true }]
+                                Pill {
                                     id: corner
                                     required property var modelData
                                     objectName: modelData.name + "Button"
-                                    visible: modelData.shown
-                                    width: 36; height: 36; radius: cornerMouse.containsMouse ? 12 : 18; color: root.faded(root.c.base, cornerMouse.containsMouse ? 0.85 : 0.6)
-                                    Behavior on radius { NumberAnimation { duration: 180 } }
-                                    Glyph { anchors.centerIn: parent; name: corner.modelData.name; font.pixelSize: 15; color: cornerMouse.containsMouse ? root.c.accent : root.c.text }
-                                    MouseArea {
-                                        id: cornerMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                        onContainsMouseChanged: if (containsMouse) tip.show(corner, corner.modelData.name === "gear" ? root.t.settings : root.t.wallpapers); else tip.hide(corner)
-                                        onClicked: if (corner.modelData.name === "gear") { root.panel = "settings"; root.forceActiveFocus() } else menu.wallpapers()
-                                    }
+                                    visible: modelData.shown; icon: modelData.icon
+                                    onClicked: if (modelData.name === "gear") { root.panel = "settings"; root.forceActiveFocus() } else menu.wallpapers()
+                                    HoverHandler { onHoveredChanged: if (hovered) tip.show(corner, corner.modelData.name === "gear" ? root.t.settings : root.t.wallpapers); else tip.hide(corner) }
                                 }
                             }
                         }
